@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="uk">
+<html lang="uk" class="nozoom">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -33,6 +33,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 /* v82: без масштабирования двумя пальцами и двойным касанием (интерфейс не «портится» случайно); прокрутка остаётся.
    Размер текста — настройками приложения. */
 html{touch-action:pan-x pan-y}
+/* v83: на всех элементах — у кнопок «manipulation» разрешал щипок, а внутри областей с прокруткой ограничение предков не действует
+   (в MyVoice v15 экран всё равно масштабировался на телефоне пользователя; так сделано в SeeColor и MyVoice v16) */
+.nozoom,.nozoom *{touch-action:pan-x pan-y}
 :focus-visible{outline:4px solid #F2B705;outline-offset:2px}
 
 /* Шапка (сетка).
@@ -601,7 +604,12 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 82;   // держите в соответствии с V = 'govorim-v82' в sw.js
+const APP_VERSION = 83;   // держите в соответствии с V = 'govorim-v83' в sw.js
+/* v83: без масштабирования — третий слой: отмена самого жеста. Действует и при «Принудительном масштабировании»
+   в спец. возможностях Chrome (отменяет user-scalable=no), и в Safari (игнорирует его). Одним пальцем — как раньше. */
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey&&e.cancelable)e.preventDefault()},{passive:false});
 // Логин автора на GitHub: ссылки «Автор» и «Исходный код» в ⚙️ → «ℹ️ О приложении» (работают и в копиях на других сайтах).
 // Если оставить пустым, логин берётся из адреса <логин>.github.io.
 const APP_AUTHOR_GH = 'bispalov';
@@ -3940,7 +3948,7 @@ function dragChip(c,cw,onTap){
   c.addEventListener('pointerdown',e=>{
     sx=e.clientX;sy=e.clientY;armed=false;drag=false;moved=false;id=e.pointerId;
     clearTimeout(t);
-    t=setTimeout(()=>{armed=true;moved=true;c.classList.add('drag');try{c.setPointerCapture(id)}catch(_){}try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}},450);
+    t=setTimeout(()=>{armed=true;moved=true;c.classList.add('drag');try{c.setPointerCapture(id)}catch(_){}addEventListener('pointerup',endW,true);addEventListener('pointercancel',endW,true);try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}},450);
   });
   c.addEventListener('pointermove',e=>{
     if(id==null)return;
@@ -3953,10 +3961,15 @@ function dragChip(c,cw,onTap){
       const after=!!(c.compareDocumentPosition(o)&Node.DOCUMENT_POSITION_FOLLOWING),mid=r.left+r.width/2;
       if(after&&e.clientX>=mid)cw.insertBefore(c,o.nextSibling);
       else if(!after&&e.clientX<=mid)cw.insertBefore(c,o);
+      else break;
+      try{c.setPointerCapture(id)}catch(_){}   // v83: перестановка узла снимает захват пальца — вернуть его
       break;
     }
   });
+  // v83: отпускание ловится и на window — после перестановки захват мог потеряться, и pointerup уходил соседнему слову (новый порядок не сохранялся)
+  const endW=e=>{if(id!=null&&e.pointerId!==id)return;if(e.type==='pointercancel'){end();moved=false}else end()};
   const end=()=>{
+    removeEventListener('pointerup',endW,true);removeEventListener('pointercancel',endW,true);
     clearTimeout(t);
     if(armed){
       armed=false;c.classList.remove('drag');
