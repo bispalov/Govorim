@@ -604,7 +604,7 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 83;   // держите в соответствии с V = 'govorim-v83' в sw.js
+const APP_VERSION = 84;   // держите в соответствии с V = 'govorim-v84' в sw.js
 /* v83: без масштабирования — третий слой: отмена самого жеста. Действует и при «Принудительном масштабировании»
    в спец. возможностях Chrome (отменяет user-scalable=no), и в Safari (игнорирует его). Одним пальцем — как раньше. */
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
@@ -5270,6 +5270,7 @@ function aboutRender(){
     b.append(link('https://github.com/'+gh+'/Govorim','📄',uh('ab_src'),'github.com/'+gh+'/Govorim'));
   }
   b.append(h('p','ablic',uh('ab_lic')));
+  if(window.NATIVE)NATIVE.about(b);   // лише в APK: версія й «Перевірити оновлення» (app/native.js)
 }
 
 /* ---------- Подписи интерфейса на выбранном языке ---------- */

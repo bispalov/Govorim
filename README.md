@@ -76,6 +76,17 @@
 - **Онлайн-пошук слів** (необов’язково, безкоштовно, без ключа): Вікісловник (для англійської ще Datamuse). Вибране слово запам’ятовується на телефоні. Назовні йдуть набрані літери або слово, тому функція вимкнена за замовчуванням.
 - **Онлайн-пошук фраз** (необов’язково, вимкнено за замовчуванням): ваш власний API-ключ до Anthropic Claude або OpenAI-сумісного сервісу (OpenRouter, Groq, власний сервер). Надсилається лише розпізнаний текст, звук не надсилається. Ключ зберігається тільки на телефоні й не потрапляє в резервну копію.
 
+### 📱 Застосунок для Android (APK)
+
+<img src="apk-qr.png" width="180" alt="QR-код посилання на APK">
+
+**Завантажити останню версію: https://github.com/bispalov/Govorim/releases/latest/download/Govorim.apk** (або наведіть камеру на QR-код). Відкрийте завантажений файл → дозвольте встановлення з браузера → «Встановити». Далі нові версії застосунок знаходить сам і пропонує встановити (⚙️ → «ℹ️ Про застосунок» → «🔄 Перевірити оновлення»). Потрібен Android 8 або новіший.
+
+- Екран 🎤 (підказка за сказаним і «Показати» мовлення співрозмовника) слухає через розпізнавання самого Android; якщо людина ще не почала говорити, коротка тиша слухання не обриває. Щоб розпізнавання працювало без інтернету, завантажте мовний пакет у налаштуваннях голосового введення Google.
+- Дані APK і сайту — окремі: щоб перенести їх, збережіть копію даних у налаштуваннях на сайті й відкрийте її в APK.
+- На Xiaomi/HyperOS: Налаштування → Програми → «Говоримо разом» → Економія заряду → «Немає обмежень».
+- Для розробника: `app/` — Android (Capacitor 9), `app/native.js` — міст до Android, `CHANGELOG.md` — тексти релізів, `.github/workflows/` — збірка APK і чернетки релізів, `tests/test_native.py` — перевірка мосту. Новий розділ `## vN` у `CHANGELOG.md` і нова `APP_VERSION` у main → чернетка релізу `vN` → «Publish release» → APK.
+
 ### Встановлення на телефон
 
 1. Відкрийте адресу застосунку в Chrome на Android.
@@ -316,6 +327,10 @@
 
 Для глаголов прошедшего времени («выпил» / «выпила», «випив» / «випила») в настройках выбирается пол. Выбранная форма подставляется и в текст, и в озвучку.
 
+### 📱 Приложение для Android (APK)
+
+**Скачать последнюю версию: https://github.com/bispalov/Govorim/releases/latest/download/Govorim.apk** (QR-код — [apk-qr.png](apk-qr.png)). Откройте файл → разрешите установку из браузера → «Установить». Новые версии приложение находит само (⚙️ → «ℹ️ О приложении»). Экран 🎤 (подсказка по сказанному и показ речи собеседника) слушает через распознавание самого Android; пока человек не начал говорить, короткая тишина слушание не обрывает. Данные APK и сайта раздельные: перенести — сохранить копию данных на сайте и открыть её в APK.
+
 ### Установка на телефон
 
 1. Откройте адрес приложения в Chrome на Android.
@@ -481,6 +496,10 @@
 - “ℹ️ About” (the last settings group): name and version, a short description, links to the author and to the source code with instructions, the license.
 - Static files only; deploy to GitHub Pages under `/Govorim/`. Bump the cache version in `sw.js` and `APP_VERSION` in `index.html` on every update.
 - `tests/` holds automated Playwright checks (not needed by the app, not cached). Install `playwright` and Chromium, start `python3 -m http.server 8765` in the folder above `Govorim/`, then run `python3 Govorim/tests/run_all.py` (or one `test_v*.py`). Without a running server the tests start a temporary one; another address can be given with `--url=https://…/Govorim/`.
+
+### 📱 Android app (APK)
+
+**Download the latest version: https://github.com/bispalov/Govorim/releases/latest/download/Govorim.apk** (QR code: [apk-qr.png](apk-qr.png)). Open the file → allow installing from the browser → “Install”. The app finds new versions itself (⚙️ → “ℹ️ About the app”). The 🎤 screen uses Android’s own speech recognition; a short silence before the first word does not stop listening. The APK and the website keep separate data: save a data backup on the website and load it in the APK.
 
 ### Getting started
 
