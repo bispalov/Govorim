@@ -19,7 +19,7 @@ with sync_playwright() as p:
         pg.evaluate("hearTab='sug';settings.hearTab='sug';hearBuild=['я','хочу','пити'];hearOpen=true;openHear()");pg.wait_for_timeout(80)
         check(f'{W}: 🎤 frame contain', cs('.hbuild','overscrollBehaviorY')=='contain')
         # прокрутка #main и окон по-прежнему работает
-        pg.evaluate("hearBuild=[];refreshHear();path=[];hearOn=false;render()")
+        pg.evaluate("hearBuild=[];refreshHear();path=[];hearOn=false;settings.size='l';applyUI();render()")   # v87: шапка ниже, и обычные плитки помещаются без прокрутки
         pg.evaluate("document.querySelector('#main').scrollTop=200");check(f'{W}: #main scrolls', pg.evaluate("document.querySelector('#main').scrollTop")>0)
         pg.click('#helpBtn');pg.evaluate("helpEl.scrollTop=300");check(f'{W}: help scrolls', pg.evaluate("helpEl.scrollTop")>0)
         pg.screenshot(path=f'{OUT}/v71_{W}.png');pg.locator('#help .helphead button').click()
