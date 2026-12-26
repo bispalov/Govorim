@@ -480,6 +480,12 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
 .edpic{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
 .edpic img{width:72px;height:72px;object-fit:cover;border-radius:12px;border:2px solid var(--border)}
 .edpic button{flex:1 1 0;min-width:min-content}
+/* Тёмная тема без светлых блоков под тёмным текстом (как в SpeechRehab v105); системные галочки, списки и ползунки тоже тёмные */
+[data-theme="light"]{color-scheme:light}
+[data-theme="dark"]{color-scheme:dark}
+[data-theme="dark"] input[type=checkbox]{accent-color:#2563EB;border-radius:4px;box-shadow:0 0 0 2px #94A3B8}
+[data-theme="dark"] .showbox .hl{background:#4A3B00;color:#FFE27A;box-shadow:inset 0 -4px 0 #F2B705}
+[data-theme="dark"] .hbuild .ctl .newest,[data-theme="dark"] .hbuild .sum .newest,[data-theme="dark"] .chip.pick:not(.online),[data-theme="dark"] .wd.armed{background:#1D4ED8;color:#fff}
 </style>
 </head>
 <body>
@@ -628,7 +634,7 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 87;   // держите в соответствии с V = 'govorim-v87' в sw.js
+const APP_VERSION = 88;   // держите в соответствии с V = 'govorim-v87' в sw.js
 /* v83: без масштабирования — третий слой: отмена самого жеста. Действует и при «Принудительном масштабировании»
    в спец. возможностях Chrome (отменяет user-scalable=no), и в Safari (игнорирует его). Одним пальцем — как раньше. */
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
