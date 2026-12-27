@@ -634,7 +634,7 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 89;   // держите в соответствии с V = 'govorim-v87' в sw.js
+const APP_VERSION = 90;   // держите в соответствии с V = 'govorim-v87' в sw.js
 /* v83: без масштабирования — третий слой: отмена самого жеста. Действует и при «Принудительном масштабировании»
    в спец. возможностях Chrome (отменяет user-scalable=no), и в Safari (игнорирует его). Одним пальцем — как раньше. */
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
@@ -3188,10 +3188,15 @@ function drawSettHeads(){
     b.append(h('span','arr',o?'▼':'▶'),tt);b.setAttribute('aria-expanded',o?'true':'false');
   });
 }
+// Начало раскрытого раздела — к верху окна: раздел выше закрылся, и содержимое сдвинулось. far — только если заголовка раздела не видно (при открытии окна)
+function settTop(far){
+  const b=$('#sett .sg.open');if(!b)return;
+  const y=b.getBoundingClientRect().top-settModal.getBoundingClientRect().top;
+  if(!far||y>settModal.clientHeight-90)settModal.scrollTop+=y-8;
+}
 function settSet(g){settOpen=g;drawSettHeads()}
 document.querySelectorAll('#sett .sgh').forEach(b=>b.addEventListener('click',()=>{
-  const g=b.parentNode.dataset.g;settSet(settOpen===g?'':g);
-  requestAnimationFrame(()=>{try{b.scrollIntoView({block:'nearest'})}catch(_){}});
+  const g=b.parentNode.dataset.g;settSet(settOpen===g?'':g);settTop();
 }));
 settModal.addEventListener('change',drawSettHeads);
 $('#tourReset').addEventListener('click',()=>{try{localStorage.removeItem('aac.tour.seen')}catch(_){}const n=$('#tourResetNote');n.textContent=uh('s_tour_done');n.hidden=false});
@@ -3261,7 +3266,7 @@ $('#settingsBtn').onclick = () => {
   populateVoices();
   [0,1].forEach(i=>{$('#setSosN'+i).value=settings.sos[i].n;$('#setSosT'+i).value=settings.sos[i].t});
   settSet(hearOn?'mic':abc?'abc':'main');   // сразу раскрыта группа того экрана, откуда открыты настройки
-  settModal.scrollTop = 0;
+  settModal.scrollTop = 0;settTop(true);
 };
 
 function populateVoices(){
