@@ -28,13 +28,13 @@
 }
 
 [data-theme="light"] {
-  --ink: #14202B;
-  --bg: #EEF2F5;
-  --card-bg: #FFFFFF;
+  --ink: #0B0F13;
+  --bg: #D1CBBD;
+  --card-bg: #E5E0D4;
   --navy: #16384F;
   --accent: #2563EB;
-  --border: #CBD5E1;
-  --hi:#B07A00;--hit:#7A5200;--ok:#0E6B3A;--no:#9B1C13;--mute:#4B5866;
+  --border: #746D5E;
+  --hi:#7E5300;--hit:#4A3000;--ok:#06401F;--no:#6E0D05;--mute:#2E3439;
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -316,7 +316,7 @@ body.bar-nolbl #bar .i{font-size:clamp(26px,8vw,32px)}
 .abctop .build{flex:1;min-width:0;margin:0;min-height:58px;max-height:clamp(58px,14vh,120px);overflow-y:auto;display:flex;align-items:center}
 .abctop .build .bt{width:100%}
 .build .bt .typed{color:#FFE27A}
-[data-theme="light"] .build .bt .typed{color:#8A5A00}
+[data-theme="light"] .build .bt .typed{color:var(--hit)}
 .build .bt .caret{display:inline-block;width:3px;height:1em;margin-left:2px;vertical-align:-0.12em;background:#F2B705;animation:abcblink 1.1s steps(1) infinite}
 @keyframes abcblink{50%{opacity:0}}
 .abctop .abcsay{flex:0 0 auto;width:clamp(84px,27vw,150px);min-height:58px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px 4px;font-size:clamp(15px,4.4vw,20px);line-height:1.1;border-radius:16px}
@@ -372,7 +372,7 @@ body.bar-nolbl #bar .i{font-size:clamp(26px,8vw,32px)}
 .kbtarget{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px;margin:6px 0 2px;padding:6px 10px;border:2px dashed var(--border);border-radius:12px;font-size:clamp(18px,5.4vw,24px);font-weight:700;overflow-wrap:anywhere}
 .kbtarget .kbtl{font-size:.8em;opacity:.85}
 .kbtarget .typed{color:#FFE27A}
-[data-theme="light"] .kbtarget .typed{color:#8A5A00}
+[data-theme="light"] .kbtarget .typed{color:var(--hit)}
 .kbtarget .caret{display:inline-block;width:3px;height:1em;margin-left:2px;vertical-align:-0.12em;background:#F2B705;animation:abcblink 1.1s steps(1) infinite}
 .kbapp{margin-top:6px}
 #hearKb:empty,#showKb:empty{display:none}
@@ -486,6 +486,7 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
 [data-theme="dark"] input[type=checkbox]{accent-color:#2563EB;border-radius:4px;box-shadow:0 0 0 2px #94A3B8}
 [data-theme="dark"] .showbox .hl{background:#4A3B00;color:#FFE27A;box-shadow:inset 0 -4px 0 #F2B705}
 [data-theme="dark"] .hbuild .ctl .newest,[data-theme="dark"] .hbuild .sum .newest,[data-theme="dark"] .chip.pick:not(.online),[data-theme="dark"] .wd.armed{background:#1D4ED8;color:#fff}
+[data-theme="light"] .lnk{color:#123C9C}   /* песочный фон: ссылка темнее */
 </style>
 </head>
 <body>
@@ -634,7 +635,7 @@ button.prs:not(.chip){transform:scale(.95);filter:brightness(1.25) saturate(1.15
 <div id="diary" class="modal"></div>
 
 <script>
-const APP_VERSION = 90;   // держите в соответствии с V = 'govorim-v87' в sw.js
+const APP_VERSION = 91;   // держите в соответствии с V = 'govorim-v87' в sw.js
 /* v83: без масштабирования — третий слой: отмена самого жеста. Действует и при «Принудительном масштабировании»
    в спец. возможностях Chrome (отменяет user-scalable=no), и в Safari (игнорирует его). Одним пальцем — как раньше. */
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>{if(e.cancelable)e.preventDefault()},{passive:false}));
