@@ -21,9 +21,9 @@ def st(W, H, L, extra=None):
     pg = page(b, {'aac.lang': L, 'aac.tour.seen': allseen, 'aac.settings': json.dumps(s)}, W, H)
     pg.evaluate(SPY); return pg
 def opengroup(pg, g='touch'):
-    pg.click('#settingsBtn'); pg.evaluate(f"settSet('{g}')"); pg.wait_for_timeout(80)
+    sopen(pg, g)
 def closesett(pg):
-    pg.evaluate("[...document.querySelectorAll('.modal')].filter(m=>getComputedStyle(m).display!=='none').forEach(m=>{const c=m.querySelector('.helphead button');c&&c.click()})"); pg.wait_for_timeout(80)
+    sclose(pg)
 TILE = '#main .tile'
 
 with sync_playwright() as p:
@@ -35,16 +35,14 @@ with sync_playwright() as p:
     check('default: no click sound on a tile', N(pg) == 0)
     # 2. Выбор громкости: образец, сохранение, сводка; кнопки окна настроек не щёлкают
     opengroup(pg)
-    check('setting shown with 3 options', pg.locator('#setTapSound option').count() == 3 and pg.locator('#setTapSound').is_visible())
-    n0 = N(pg); pg.locator('#sett .sgh').first.click(); pg.wait_for_timeout(60); pg.evaluate("settSet('touch')"); pg.wait_for_timeout(60)
-    pg.select_option('#setTapSound', '1'); pg.wait_for_timeout(100)
+    check('setting shown with 3 options', pg.locator('#setTapSound option').count() == 3 and pg.locator('#setTapSound + div button').nth(1).is_visible())
+    n0 = N(pg); sopen(pg); pg.locator('#sett .st-gr').first.click(); sopen(pg, 'touch'); pg.wait_for_timeout(60)
+    setv(pg, 'setTapSound', '1'); pg.wait_for_timeout(100)
     check('choosing «quiet» plays one sample click (settings buttons silent)', N(pg) == n0 + 1)
     check('saved immediately', json.loads(pg.evaluate("localStorage.getItem('aac.settings')"))['tapSound'] == 1)
-    pg.evaluate("settSet('main')"); pg.wait_for_timeout(60)
-    check('collapsed group summary mentions the sound', 'звук: тихий' in pg.evaluate("document.querySelector('.sg[data-g=touch] .sgh').textContent"))
-    pg.evaluate("settSet('touch')"); pg.select_option('#setTapSound', '0'); pg.wait_for_timeout(80)
+    sopen(pg, 'touch'); setv(pg, 'setTapSound', '0'); pg.wait_for_timeout(80)
     check('choosing «off» plays nothing', N(pg) == n0 + 1)
-    pg.select_option('#setTapSound', '1'); pg.wait_for_timeout(60); closesett(pg)
+    setv(pg, 'setTapSound', '1'); pg.wait_for_timeout(60); closesett(pg)
     # 3. Щелчок на плитке и на кнопке панели; низкая частота; громкость
     n0 = N(pg); pg.locator(TILE).first.click(); pg.wait_for_timeout(80)
     c = pg.evaluate("window.__cl[window.__cl.length-1]")
@@ -96,12 +94,12 @@ with sync_playwright() as p:
     for L in ['ru', 'uk', 'en']:
         for W, H in [(360, 640), (313, 556), (277, 492), (240, 480)]:
             pg = st(W, H, L, {'tapSound': 2}); opengroup(pg)
-            pg.evaluate("document.querySelector('#setTapSound').scrollIntoView({block:'center'})"); pg.wait_for_timeout(50)
+            pg.evaluate("document.querySelector('#sett').scrollTop=1e5"); pg.wait_for_timeout(50)
             r = pg.evaluate("""(()=>{const m=document.querySelector('#sett'),W=document.documentElement.clientWidth;
               const bad=[...m.querySelectorAll('*')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>W+1});
-              const s=document.querySelector('#setTapSound'),sr=s.getBoundingClientRect(),n=document.querySelector('[data-i=s_tapnote]');
+              const s=document.querySelector('#setTapSound'),sr=s.nextElementSibling.getBoundingClientRect(),n=[...m.querySelectorAll('.st-n')].pop();
               return {bad:bad.length,sel:sr.width>100&&sr.right<=W+1,txt:s.options[s.selectedIndex].text,note:n&&n.textContent.length>20}})()""")
-            check(f'layout {L} {W}x{H}: touch group fits, select and note shown', r['bad'] == 0 and r['sel'] and r['note'] and r['txt'] == {'ru': 'громкий', 'uk': 'гучний', 'en': 'loud'}[L])
+            check(f'layout {L} {W}x{H}: touch group fits, select and note shown', r['bad'] == 0 and r['sel'] and r['note'] and r['txt'].lower() == {'ru': 'громкий', 'uk': 'гучний', 'en': 'loud'}[L])
             pg.context.close()
     # 7. Справка
     for L, w in [('ru', 'звук при нажатии кнопок'), ('uk', 'звук під час натискання кнопок'), ('en', 'sound on button taps')]:

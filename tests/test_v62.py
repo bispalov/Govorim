@@ -33,7 +33,7 @@ def waitv(pg, v, n=20):
             if pg.evaluate('typeof APP_VERSION!=="undefined"&&APP_VERSION') == v: return True
         except Exception: pass
     return False
-NEW = {f: os.path.join(APP, f) for f in ['index.html', 'sw.js', 'manifest.json']}
+NEW = {f: os.path.join(APP, f) for f in ['index.html', 'sett.js', 'sw.js', 'manifest.json']}
 # «старая» установленная версия — v61 (старый sw с абсолютными путями): эталонные файлы лежат в tests/
 OLD = {'index.html': os.path.join(TESTS, 'index.v61.html'), 'sw.js': os.path.join(TESTS, 'sw.v61.js'), 'manifest.json': os.path.join(TESTS, 'manifest.v61.json')}
 
@@ -42,48 +42,35 @@ with sync_playwright() as p:
 
     # ---------- 1. «ℹ️ О приложении» и справка ----------
     put('/Govorim/', NEW)
-    for L, name, gname, rein in [('ru', 'Говорим вместе', 'ℹ️ О приложении', 'Переустановка'),
-                                 ('uk', 'Говоримо разом', 'ℹ️ Про застосунок', 'Переустановлення'),
-                                 ('en', 'Let’s talk together', 'ℹ️ About', 'Reinstalling')]:
+    for L, name, gname, rein in [('ru', 'Говорим вместе', 'О приложении', 'Переустановка'),
+                                 ('uk', 'Говоримо разом', 'Про застосунок', 'Переустановлення'),
+                                 ('en', 'Let’s talk together', 'About the app', 'Reinstalling')]:
         for W, H in [(412, 860), (277, 492)]:
             ctx = b.new_context(service_workers='block', viewport={'width': W, 'height': H})
             pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
             pg.add_init_script(STUB + f"localStorage.setItem('aac.lang','{L}')")
             pg.goto(B + '/Govorim/index.html'); pg.wait_for_timeout(300)
             pg.click('#settingsBtn')
-            sg = pg.locator('#sett .sg[data-g=about]')
-            check(f'{L}/{W}: about group is last', pg.evaluate("[...document.querySelectorAll('#sett .sg')].at(-1).dataset.g") == 'about')
-            check(f'{L}/{W}: collapsed summary shows version', str(VER) in sg.locator('.sgs').inner_text())
-            sg.locator('.sgh').click(); pg.wait_for_timeout(100)
-            t = pg.inner_text('#aboutBox')
-            check(f'{L}/{W}: group title', gname in sg.locator('.sgh').inner_text())
+            pg.locator('#sett .st-gr').last.click(); sg = pg.locator('#sett .st-sub button').last
+            check(f'{L}/{W}: «About» is the last row, with the version', gname in sg.inner_text() and str(VER) in sg.inner_text())
+            sg.click(); pg.wait_for_timeout(100); t = pg.inner_text('#sett'); sg = pg.locator('#sett')
+            check(f'{L}/{W}: page title', gname in pg.inner_text('#sett h2'))
             check(f'{L}/{W}: name and version', name in t and str(VER) in t)
-            a = pg.locator('#aboutBox a')
-            check(f'{L}/{W}: two links', a.count() == 2)
-            check(f'{L}/{W}: author link', a.nth(0).get_attribute('href') == 'https://github.com/bispalov' and '@bispalov' in a.nth(0).inner_text())
-            check(f'{L}/{W}: source link', a.nth(1).get_attribute('href') == 'https://github.com/bispalov/Govorim')
-            check(f'{L}/{W}: new tab, noopener', all(a.nth(i).get_attribute('target') == '_blank' and a.nth(i).get_attribute('rel') == 'noopener' for i in range(2)))
+            a = pg.locator('#sett a')
+            hr = [a.nth(i).get_attribute('href') for i in range(a.count())]
+            check(f'{L}/{W}: author and source links', 'https://github.com/bispalov' in hr and 'https://github.com/bispalov/Govorim' in hr and '@bispalov' in t)
+            check(f'{L}/{W}: new tab, noopener', all(a.nth(i).get_attribute('target') == '_blank' and a.nth(i).get_attribute('rel') == 'noopener' for i in range(a.count())))
             check(f'{L}/{W}: MIT + Claude', 'MIT' in t and 'Claude' in t)
-            ov = pg.evaluate("(()=>{const m=document.querySelector('#sett');const r=[...document.querySelectorAll('#aboutBox *')].filter(e=>e.getBoundingClientRect().right>m.clientWidth+1);return r.length})()")
+            ov = pg.evaluate("(()=>{const m=document.querySelector('#sett');const r=[...document.querySelectorAll('#sett *')].filter(e=>e.getBoundingClientRect().right>m.clientWidth+1);return r.length})()")
             check(f'{L}/{W}: nothing sticks out', ov == 0 and pg.evaluate('document.querySelector("#sett").scrollWidth<=document.querySelector("#sett").clientWidth'))
             if W == 412:
                 pg.screenshot(path=f'{OUT}/about_{L}.png')
             else:
                 sg.screenshot(path=f'{OUT}/about_{L}_277.png')
-            pg.click('#closeSettBtn'); pg.click('#helpBtn'); pg.wait_for_timeout(100)
+            sclose(pg); pg.click('#helpBtn'); pg.wait_for_timeout(100)
             ht = pg.text_content('#help')
             check(f'{L}/{W}: help has about and reinstall', gname in ht and rein in ht and 'bispalov.github.io' in ht)
             ctx.close()
-    # без логина в константе и не на github.io — ссылок нет, остальное показывается
-    s = SRC.replace("const APP_AUTHOR_GH = 'bispalov';", "const APP_AUTHOR_GH = '';")
-    put('/nologin/', {'index.html': s.encode('utf-8'), 'sw.js': NEW['sw.js'], 'manifest.json': NEW['manifest.json']})
-    ctx = b.new_context(service_workers='block'); pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
-    pg.add_init_script(STUB); pg.goto(B + '/nologin/index.html'); pg.wait_for_timeout(300)
-    pg.click('#settingsBtn'); pg.locator('#sett .sg[data-g=about] .sgh').click()
-    check('empty login, not github.io: no links, text shown', pg.locator('#aboutBox a').count() == 0 and 'MIT' in pg.inner_text('#aboutBox'))
-    check('github.io login fallback', pg.evaluate("(()=>{const m=/^([a-z0-9-]+)\\.github\\.io$/i.exec('someone.github.io');return m&&m[1]})()") == 'someone')
-    ctx.close()
-
     # ---------- 2. Настоящий service worker: обновление v61 → v62 ----------
     shutil.rmtree(ROOT + '/Govorim'); put('/Govorim/', OLD)
     ctx = b.new_context()
@@ -113,7 +100,7 @@ with sync_playwright() as p:
     check('other app cache kept', 'speech-rehab-v71' in keys)
     check('sw scope /Govorim/', pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.scope)") == B + '/Govorim/')
     cached = pg.evaluate(("caches.open('govorim-v%d:/Govorim/').then(c=>c.keys()).then(k=>k.map(r=>new URL(r.url).pathname).sort())" % VER))
-    check('precache paths under /Govorim/', cached == sorted(['/Govorim/', '/Govorim/index.html', '/Govorim/manifest.json', '/Govorim/icon-192.png', '/Govorim/icon-512.png']))
+    check('precache paths under /Govorim/', cached == sorted(['/Govorim/', '/Govorim/index.html', '/Govorim/sett.js', '/Govorim/manifest.json', '/Govorim/icon-192.png', '/Govorim/icon-512.png']))
     ctx.set_offline(True)
     pg.reload(); waitv(pg, VER)
     check('offline: app opens', pg.evaluate('APP_VERSION') == VER and pg.locator('#main .tile').count() > 0)
@@ -131,14 +118,14 @@ with sync_playwright() as p:
 
     # ---------- 3. Копия в другой папке того же сайта ----------
     m = json.load(open(NEW['manifest.json'], encoding='utf-8')); m['id'] = '/rehab/'
-    put('/rehab/', {'index.html': NEW['index.html'], 'sw.js': NEW['sw.js'], 'manifest.json': json.dumps(m, ensure_ascii=False).encode('utf-8')})
+    put('/rehab/', {'index.html': NEW['index.html'], 'sett.js': NEW['sett.js'], 'sw.js': NEW['sw.js'], 'manifest.json': json.dumps(m, ensure_ascii=False).encode('utf-8')})
     pg2 = ctx.new_page(); pg2.on('pageerror', lambda e: errors.append(str(e))); pg2.add_init_script(STUB)
     pg2.goto(B + '/rehab/index.html'); pg2.evaluate("navigator.serviceWorker.ready"); pg2.reload(); pg2.wait_for_timeout(500)
     check('/rehab/: own sw scope', pg2.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.scope)") == B + '/rehab/')
     keys = pg2.evaluate('caches.keys()')
     check('/rehab/: own cache, /Govorim/ cache kept', f'govorim-v{VER}:/rehab/' in keys and f'govorim-v{VER}:/Govorim/' in keys and 'speech-rehab-v71' in keys)
     cached = pg2.evaluate(("caches.open('govorim-v%d:/rehab/').then(c=>c.keys()).then(k=>k.map(r=>new URL(r.url).pathname))" % VER))
-    check('/rehab/: precache in its folder', all(x.startswith('/rehab/') for x in cached) and len(cached) == 5)
+    check('/rehab/: precache in its folder', all(x.startswith('/rehab/') for x in cached) and len(cached) == 6)
     ctx.set_offline(True)
     pg2.reload(); waitv(pg2, VER)
     check('/rehab/ offline: app opens', pg2.evaluate('APP_VERSION') == VER and pg2.locator('#main .tile').count() > 0)

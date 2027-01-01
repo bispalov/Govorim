@@ -13,7 +13,7 @@ window.SpeechSynthesisUtterance=function(t){this.text=t};
 window.__recs=[];
 class FakeSR{constructor(){window.__recs.push(this)}start(){setTimeout(()=>this.onstart&&this.onstart(),1)}stop(){this.onend&&this.onend()}abort(){this.onend&&this.onend()}}
 window.SpeechRecognition=FakeSR;window.webkitSpeechRecognition=FakeSR;
-window.confirm=()=>true;
+addEventListener('DOMContentLoaded',()=>{try{SETT.ask=()=>Promise.resolve(true)}catch(_){}});
 """
 results = []; errors = []
 def check(n, c):
@@ -43,12 +43,11 @@ with sync_playwright() as p:
     relaunch(pg)
     check('off: starts on home screen', home_ok(pg))
     # 2. Включаем в настройках
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=home] .sgh')
-    check('checkbox is first in «Главный экран и плитки»', pg.evaluate("document.querySelector('#sett .sg[data-g=home] .sgb input').id") == 'setResume')
-    check('label text', 'закончили' in pg.inner_text('#sett .sg[data-g=home] .sgb'))
-    pg.check('#setResume'); pg.click('#sett .sg[data-g=main] .sgh')
-    check('summary mentions it', 'последнего экрана' in pg.inner_text('#sett .sg[data-g=home] .sgs'))
-    pg.click('#closeSettBtn')
+    pg.click('#settingsBtn'); sopen(pg, 'home')
+    check('checkbox is first in «Главный экран и плитки»', pg.evaluate("document.querySelector('#sett input').id") == 'setResume')
+    check('label text', 'закончили' in pg.inner_text('#sett'))
+    setv(pg, 'setResume', True)
+    sclose(pg)
     check('saved', pg.evaluate('JSON.parse(localStorage.getItem("aac.settings")).resume') is True)
     # 🎤 «Говорит собеседник»
     pg.click('#micBtn'); pg.wait_for_timeout(50)
@@ -101,11 +100,11 @@ with sync_playwright() as p:
     # 5. Вёрстка группы на узком экране, uk/en
     for L, word in [('uk', 'закінчили'), ('en', 'finished')]:
         pg = ctxpage(b, {'aac.lang': L}, 277, 492)
-        pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=home] .sgh'); pg.wait_for_timeout(100)
-        check(f'{L}: label', word in pg.inner_text('#sett .sg[data-g=home] .sgb'))
+        pg.click('#settingsBtn'); sopen(pg, 'home'); pg.wait_for_timeout(100)
+        check(f'{L}: label', word in pg.inner_text('#sett'))
         check(f'{L} 277px: nothing sticks out', pg.evaluate('document.querySelector("#sett").scrollWidth<=document.querySelector("#sett").clientWidth'))
-        pg.locator('#sett .sg[data-g=home]').screenshot(path=f'{OUT}/resume_{L}.png')
-        pg.click('#closeSettBtn'); pg.click('#helpBtn')
+        pg.locator('#sett').screenshot(path=f'{OUT}/resume_{L}.png')
+        sclose(pg); pg.click('#helpBtn')
         check(f'{L}: help item', ('останнього екрана' if L == 'uk' else 'last screen') in pg.text_content('#help'))
         pg.context.close()
     b.close()

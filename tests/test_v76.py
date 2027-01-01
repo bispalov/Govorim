@@ -139,7 +139,7 @@ with sync_playwright() as p:
           ('abc-free', "abc.prefix='';abc.mode='free';abc.typed='по';settings.abcLayout='qw';render()"), ('abc-opts', "abc.opts=true;render()"), ('abc-fn', "abc.opts=false;abc.fn=true;render()"), ('abc-hidden', "abc.fn=false;abc.kbOff=true;render()"),
           ('editor', "abc.fn=false;abc.kbOff=false;path=[];render();$('#gear').click()"),
           ('help', "closeEd();$('#helpBtn').click();document.querySelectorAll('#help details').forEach(d=>d.open=true)")]
-    SC += [('sett-' + g, f"document.querySelectorAll('.modal').forEach(m=>m.style.display='none');$('#settingsBtn').click();settSet('{g}')") for g in ['main', 'sos', 'voice', 'home', 'touch', 'mic', 'abc', 'net', 'data', 'about']]
+    SC += [('sett-' + g, f"document.querySelectorAll('.modal').forEach(m=>m.style.display='none');settOpen('{g}')") for g in ['', 'sp', 'plang', 'tiles', 'hear', 'abc', 'diary', 'net', 'sos', 'voice', 'touch', 'bar', 'view', 'home', 'copy', 'tour', 'about']]
     SC += [('tour', "document.querySelectorAll('.modal').forEach(m=>m.style.display='none');path=[];render();tourStart('home')")]
     sos = [{'n': 'Оля', 't': '+380501112233'}, {'n': 'Ира', 't': '+380671112233'}]
     for L, W, H, lv in [('ru', 360, 640, 'L3'), ('uk', 277, 492, 'L2'), ('en', 360, 640, 'L1'), ('ru', 800, 1280, 'L3')]:
@@ -158,7 +158,7 @@ with sync_playwright() as p:
     # 7. Поля имени и номера одинаковые; кнопки «Помощи» тёмные в тёмной теме и белые в светлой
     for th in ['dark', 'light']:
         pg = page(b, {'aac.lang': 'ru', 'aac.tour.seen': allseen, 'aac.settings': json.dumps({'level': 'L3', 'theme': th, 'sos': sos, 'msg': 'wa'})}, 360, 640)
-        pg.click('#settingsBtn'); pg.evaluate("settSet('sos')"); pg.wait_for_timeout(80)
+        pg.click('#settingsBtn'); sopen(pg, 'sos'); pg.wait_for_timeout(80)
         a = pg.evaluate("['#setSosN0','#setSosT0'].map(s=>{const e=document.querySelector(s),c=getComputedStyle(e);return [c.fontSize,c.backgroundColor,c.color,Math.round(e.getBoundingClientRect().height),c.borderTopWidth]})")
         check(f'{th}: phone field looks like name field', a[0] == a[1])
         pg.evaluate("document.querySelectorAll('.modal').forEach(m=>m.style.display='none');helpMe()"); pg.wait_for_timeout(80)

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Govorim v88: тёмная тема без светлых блоков под тёмным текстом — системные галочки и списки тёмные, подсветка слова тёмная,
-контраст текста не ниже 4,5 : 1; светлая тема прежняя. Запуск: как остальные тесты (сервер на 8765 в папке над репозиторием)."""
-import json, sys
+контраст текста не ниже 4,5 : 1; светлая тема прежняя."""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import BASE
 from playwright.sync_api import sync_playwright
 
-A = sys.argv[1].replace('--url=', '') if len(sys.argv) > 1 else ''
-BASE = A or 'http://localhost:8765/Govorim/'
 OK = FAIL = 0
 def check(n, c, x=''):
     global OK, FAIL
@@ -24,9 +24,9 @@ SCREENS = {
     'sos': 'helpMe()',
     'help': "$('#helpBtn').click()",
     'editor': "$('#gear').click()",
-    'sett home': "$('#settingsBtn').click();settSet('home')",
-    'sett voice': "$('#settingsBtn').click();settSet('voice')",
-    'sett touch': "$('#settingsBtn').click();settSet('touch')",
+    'sett home': "settOpen('home')",
+    'sett voice': "settOpen('voice')",
+    'sett touch': "settOpen('touch')",
     'abc': 'abcOpen()',
     'hear': "hearTab='sug';openHear();toFrame('я хочу пить воду')",
     'show': "hearTab='show';openHear()"}
@@ -41,7 +41,7 @@ with sync_playwright() as p:
         c.add_init_script("localStorage.setItem('aac.lang','%s');localStorage.setItem('aac.brw.seen','sr');localStorage.setItem('aac.settings',JSON.stringify(%s));window.webkitSpeechRecognition=function(){this.start=this.stop=this.abort=()=>{}};" % (lang, st))
         pg = c.new_page(); pg.set_default_timeout(6000); pg.on('pageerror', lambda e: errs.append(str(e))); pg.goto(BASE + 'index.html'); pg.wait_for_timeout(300); return c, pg
     c, pg = page('dark')
-    check('dark: system controls are dark', pg.evaluate("getComputedStyle(document.querySelector('input[type=checkbox]')).colorScheme") == 'dark')
+    pg.evaluate("settOpen('home')"); check('dark: system controls are dark', pg.evaluate("getComputedStyle(document.querySelector('input[type=checkbox]')).colorScheme") == 'dark')
     for n, h in ITEMS.items():
         r = pg.evaluate(PROBE + '(' + json.dumps(h) + ')'); check(f'dark {n}: dark background, contrast', r[0] < .2 and r[1] >= 4.5, r)
     c.close()
@@ -49,7 +49,7 @@ with sync_playwright() as p:
         for n, js in SCREENS.items():
             c, pg = page('dark', lang); pg.evaluate('(()=>{' + js + '})()'); pg.wait_for_timeout(250); r = pg.evaluate(LIGHT); check(f'dark {lang} {n}: no light blocks', not r, r); c.close()
     c, pg = page('light')
-    check('light: controls are light', pg.evaluate("getComputedStyle(document.querySelector('input[type=checkbox]')).colorScheme") == 'light')
+    pg.evaluate("settOpen('home')"); check('light: controls are light', pg.evaluate("getComputedStyle(document.querySelector('input[type=checkbox]')).colorScheme") == 'light')
     r = pg.evaluate(PROBE + '(' + json.dumps(ITEMS['showbox .hl']) + ')'); check('light: highlighted word is still yellow', .5 < r[0] < .56 and r[1] > 9, r)
     c.close(); check('no page errors', not errs, errs[:3]); b.close()
 print(f'{OK} / {OK + FAIL} passed'); sys.exit(1 if FAIL else 0)

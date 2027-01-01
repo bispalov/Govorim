@@ -9,7 +9,7 @@ const ss={cancel(){},speak(u){setTimeout(()=>u.onend&&u.onend(),5)},getVoices(){
 Object.defineProperty(window,'speechSynthesis',{value:ss,configurable:true});
 window.SpeechSynthesisUtterance=function(t){this.text=t};
 class FakeSR{start(){}stop(){}abort(){}};window.SpeechRecognition=FakeSR;window.webkitSpeechRecognition=FakeSR;
-window.confirm=()=>true;
+addEventListener('DOMContentLoaded',()=>{try{SETT.ask=()=>Promise.resolve(true)}catch(_){}});
 """
 results = []; errors = []
 def check(n, c):

@@ -9,7 +9,7 @@ const ss={cancel(){window.__speaking=false},speak(u){window.__spoken.push({t:u.t
 Object.defineProperty(window,'speechSynthesis',{value:ss,configurable:true});
 window.SpeechSynthesisUtterance=function(t){this.text=t};
 class FakeSR{start(){window.__recStarts++;setTimeout(()=>this.onstart&&this.onstart(),1)}stop(){this.onend&&this.onend()}abort(){this.onend&&this.onend()}};window.SpeechRecognition=FakeSR;window.webkitSpeechRecognition=FakeSR;
-window.confirm=()=>true;
+addEventListener('DOMContentLoaded',()=>{try{SETT.ask=()=>Promise.resolve(true)}catch(_){}});
 """
 results = []; errors = []
 def check(n, c):
@@ -86,11 +86,11 @@ with sync_playwright() as p:
     # «Начать заново»
     pg = page(b, {**base, 'aac.tour.seen': json.dumps({'home': 1, 'tiles': 1, 'hear': 1, 'show': 1, 'abc': 1})})
     check('all seen → no offer', not wait_offer(pg))
-    pg.click('#settingsBtn')
-    check('settings: checkbox and reset button in «Основне»', pg.locator('#sett .sg[data-g=main] #setTourOffer').count() == 1 and pg.locator('#sett .sg[data-g=main] #tourReset').is_visible())
+    sopen(pg, 'tour')
+    check('settings: checkbox and reset button in «Навчання»', pg.locator('#setTourOffer').count() == 1 and pg.locator('#tourReset').is_visible())
     pg.click('#tourReset')
     check('reset clears seen', seen(pg) == {} and pg.locator('#tourResetNote').is_visible())
-    pg.click('#closeSettBtn'); pg.click('#abcBtn')
+    sclose(pg); pg.click('#abcBtn')
     check('offer comes back after reset', wait_offer(pg))
     pg.context.close()
 

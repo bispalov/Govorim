@@ -12,7 +12,7 @@ Object.defineProperty(window,'speechSynthesis',{value:ss,configurable:true});
 window.SpeechSynthesisUtterance=function(t){this.text=t};
 Object.defineProperty(navigator,'clipboard',{value:{readText(){window.__clipReads++;return window.__clipDeny?Promise.reject(new Error('denied')):Promise.resolve(window.__clip)},writeText(){return Promise.resolve()}},configurable:true});
 class FakeSR{start(){}stop(){}abort(){}};window.SpeechRecognition=FakeSR;window.webkitSpeechRecognition=FakeSR;
-window.confirm=()=>true;
+addEventListener('DOMContentLoaded',()=>{try{SETT.ask=()=>Promise.resolve(true)}catch(_){}});
 """
 results = []; errors = []
 def check(n, c):
@@ -53,11 +53,11 @@ with sync_playwright() as p:
     check('auto off by default: nothing read', pg.evaluate('window.__clipReads') == r0 and shown(pg) != 'Новое сообщение')
     # включаем в настройках
     pg.click('#settingsBtn')
-    check('settings open on 🎤 group', pg.evaluate("document.querySelector('#sett .sg.open').dataset.g") == 'mic')
-    check('checkbox label', 'скопированный в мессенджере' in pg.inner_text('#sett .sg[data-g=mic] .sgb'))
-    pg.check('#setClipAuto'); pg.wait_for_timeout(80)
+    check('settings open on the 🎤 page', pg.evaluate('SETT.page') == 'hear')
+    check('checkbox label', 'Скопируйте сообщение в мессенджере' in pg.inner_text('#sett'))
+    setv(pg, 'setClipAuto', True); pg.wait_for_timeout(80)
     check('enabling asks for clipboard at once (permission prompt on a tap)', pg.evaluate('window.__clipReads') == r0 + 1)
-    pg.click('#closeSettBtn'); pg.wait_for_timeout(50)
+    sclose(pg); pg.wait_for_timeout(50)
     check('saved', pg.evaluate('settings.clipAuto') is True)
     switch_back(pg)
     check('text copied before enabling is not shown', shown(pg) != 'Новое сообщение')
@@ -78,7 +78,7 @@ with sync_playwright() as p:
     # окно поверх — не мешаем
     pg.evaluate("window.__clip='Другое 2'"); pg.click('#settingsBtn'); switch_back(pg)
     check('auto: not while settings are open', shown(pg) != 'Другое 2')
-    pg.click('#closeSettBtn')
+    sclose(pg)
     pg.evaluate("window.__clip='   '"); switch_back(pg)
     check('auto: empty clipboard ignored silently', pg.inner_text('#showSt') == '')
     # showAuto выключен — показ без голоса

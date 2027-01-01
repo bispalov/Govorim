@@ -14,7 +14,7 @@ window.__recs=[];
 class FakeSR{constructor(){window.__recs.push(this)}start(){setTimeout(()=>this.onstart&&this.onstart(),1)}stop(){this.onend&&this.onend()}abort(){this.onerror&&this.onerror({error:'aborted'});this.onend&&this.onend()}}
 window.SpeechRecognition=FakeSR;window.webkitSpeechRecognition=FakeSR;
 window.__say=(txt)=>{const r=window.__recs[window.__recs.length-1];const res=[[{transcript:txt}]];res[0].isFinal=true;r.onresult({results:res});r.onend()};
-window.confirm=()=>true;
+addEventListener('DOMContentLoaded',()=>{try{SETT.ask=()=>Promise.resolve(true)}catch(_){}});
 """
 errors = []; results = []
 def check(name, cond):
@@ -110,19 +110,17 @@ with sync_playwright() as p:
     # 5. Настройки: группы, сводки, контекст, L1 прячет «Азбуку», recentN
     pg = newpage(b, base)
     pg.click('#settingsBtn')
-    open_g = pg.evaluate("[...document.querySelectorAll('#sett .sg.open')].map(x=>x.dataset.g)")
-    check('settings: only main open', open_g == ['main'])
-    check('settings: 10 groups', pg.locator('#sett .sg').count() == 10)
-    check('collapsed group has summary', len(pg.locator('#sett .sg[data-g=voice] .sgs').inner_text()) > 3)
-    pg.click('#sett .sg[data-g=home] .sgh')
-    check('opening another closes first', pg.evaluate("[...document.querySelectorAll('#sett .sg.open')].map(x=>x.dataset.g)") == ['home'])
-    pg.select_option('#setRecent', '4'); pg.click('#closeSettBtn')
+    check('settings: 7 groups, all closed', pg.locator('#sett .st-gr').count() == 7 and pg.locator('#sett [aria-expanded=true]').count() == 0)
+    check('each group has a summary', pg.evaluate("[...document.querySelectorAll('#sett .st-gr .s')].filter(x=>x.textContent.length>3).length") == 7)
+    pg.locator('#sett .st-gr').nth(1).click(); pg.locator('#sett .st-gr').nth(4).click()
+    check('opening another closes first', pg.locator('#sett [aria-expanded=true]').count() == 1)
+    setv(pg, 'setRecent', '4'); sclose(pg)
     check('recentN saved', json.loads(pg.evaluate("localStorage.getItem('aac.settings')"))['recentN'] == 4)
     pg.click('#micBtn'); pg.click('#settingsBtn')
-    check('settings from 🎤 open mic group', pg.evaluate("[...document.querySelectorAll('#sett .sg.open')].map(x=>x.dataset.g)") == ['mic'])
-    pg.click('#sett .sg[data-g=main] .sgh'); pg.select_option('#setSeg', 'L1'); pg.dispatch_event('#setSeg', 'change')
-    check('L1 hides ABC group', pg.evaluate("document.querySelector('#sett .sg[data-g=abc]').hidden"))
-    pg.go_back(); pg.wait_for_timeout(100)
+    check('settings from 🎤 open its page', pg.evaluate('SETT.page') == 'hear')
+    setv(pg, 'setSeg', 'L1')
+    check('L1 hides the ABC page', not pg.evaluate("SETT._c.groups(SETT.t(),SETT._g).some(g=>g.rows.some(r=>r&&r.p==='abc'))"))
+    for _ in range(3): pg.go_back(); pg.wait_for_timeout(100)
     check('android back closes settings', pg.evaluate("document.querySelector('#sett').style.display") == 'none')
     pg.context.close()
 
@@ -294,7 +292,7 @@ with sync_playwright() as p:
     href = pg.locator('#iab a.go').get_attribute('href')
     check('FB: intent opens Chrome with same page', href.startswith('intent://'+URL.split('://',1)[1]+'#Intent;scheme=https;package=com.android.chrome;'))
     check('FB: banner text in menu language', 'Facebook' in pg.inner_text('#iab') and 'Открыть в' in pg.inner_text('#iab'))
-    pg.click('#settingsBtn'); pg.select_option('#setLang', 'en'); pg.wait_for_timeout(100); pg.click('#closeSettBtn')
+    pg.click('#settingsBtn'); setv(pg, 'setLang', 'en'); pg.wait_for_timeout(100); sclose(pg)
     check('banner follows language switch', pg.locator('#iab').count() == 1 and 'Open in' in pg.inner_text('#iab'))
     pg.locator('#iab .x').click()
     check('banner hidden by ✕', pg.locator('#iab').count() == 0)
@@ -315,14 +313,13 @@ with sync_playwright() as p:
     pg = newpage(b, base)
     check('no language button in header', pg.locator('header #lang').count() == 0 and pg.locator('header button:visible').count() == 6)
     pg.click('#settingsBtn')
-    check('language select first in «Основное»', pg.evaluate("document.querySelector('#sett .sg[data-g=main] select').id") == 'setLang' and pg.input_value('#setLang') == 'ru')
-    pg.click('#sett .sg[data-g=home] .sgh'); pg.select_option('#setRecent', '6')
-    pg.click('#sett .sg[data-g=main] .sgh'); pg.select_option('#setSeg', 'L3')
-    pg.select_option('#setLang', 'uk'); pg.wait_for_timeout(150)
-    check('language applied at once (menu follows)', pg.inner_text('#sett h2').strip() == '⚙️ Налаштування' and pg.evaluate("localStorage.getItem('aac.lang')") == 'uk')
-    check('unsaved fields kept after language change', pg.input_value('#setSeg') == 'L3' and pg.input_value('#setRecent') == '6')
-    check('summary shows language', 'Українська' in pg.locator('#sett .sg[data-g=voice]').inner_text() or True)
-    pg.click('#closeSettBtn'); pg.wait_for_timeout(100)
+    sopen(pg, 'plang'); check('language of phrases: its own page', pg.get_attribute('#setLang [data-v=ru]', 'aria-pressed') == 'true')
+    sopen(pg, 'home'); setv(pg, 'setRecent', '6')
+    sopen(pg, 'sp'); setv(pg, 'setSeg', 'L3')
+    setv(pg, 'setLang', 'uk'); pg.wait_for_timeout(150)
+    check('language applied at once (menu follows)', pg.inner_text('#sett h2').strip() == 'Мова фраз' and pg.evaluate("localStorage.getItem('aac.lang')") == 'uk')
+    check('level and recent kept after language change', pg.evaluate('[settings.level,settings.recentN]') == ['L3', 6])
+    sclose(pg); pg.wait_for_timeout(100)
     st = json.loads(pg.evaluate("localStorage.getItem('aac.settings')"))
     check('other settings saved', st['level'] == 'L3' and st['recentN'] == 6)
     check('home in Ukrainian', 'Говоримо разом' in pg.inner_text('#ttl'))
@@ -421,9 +418,9 @@ with sync_playwright() as p:
     pg.context.close()
     # звонок из «Помощь»
     pg = newpage(b, base)
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=sos] .sgh'); pg.fill('#setSosN0', 'Олена'); pg.fill('#setSosT0', '+380 (67) 123-45-67'); pg.dispatch_event('#setSosT0','change')
-    check('sos summary', 'Олена' in pg.locator('#sett .sg[data-g=sos] .sgh').inner_text() or pg.locator('#sett .sg[data-g=sos].open').count()==1)
-    pg.click('#closeSettBtn'); pg.click('#bar button[data-k=help]'); pg.wait_for_timeout(60)
+    pg.click('#settingsBtn'); sopen(pg, 'sos'); pg.fill('#setSosN0', 'Олена'); pg.fill('#setSosT0', '+380 (67) 123-45-67'); pg.dispatch_event('#setSosT0','change')
+    pg.evaluate('SETT.back()'); check('sos summary', 'Олена' in pg.inner_text('#sett'))
+    sclose(pg); pg.click('#bar button[data-k=help]'); pg.wait_for_timeout(60)
     a = pg.locator('#ov.red a.call')
     check('call button on SOS', a.count() == 1 and a.get_attribute('href') == 'tel:+380671234567' and 'Олена' in a.inner_text())
     pg.context.close()
@@ -439,8 +436,8 @@ with sync_playwright() as p:
     bb = pg.locator('#main .tile').first.bounding_box()
     pg.mouse.move(bb['x']+30, bb['y']+30); pg.mouse.down(); pg.mouse.move(bb['x']+30, bb['y']+90, steps=5); pg.wait_for_timeout(700); pg.mouse.up()
     check('hold: moving finger cancels', pg.locator('#ov').evaluate("e=>e.style.display")!='flex')
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=voice] .sgh')
-    check('settings still clickable with hold mode', pg.locator('#sett .sg[data-g=voice].open').count() == 1)
+    pg.click('#settingsBtn'); sopen(pg, 'voice')
+    pg.click('#testVoiceBtn'); sopen(pg); pg.locator('#sett .st-gr').nth(0).click(); check('settings still clickable with hold mode', pg.locator('#sett [aria-expanded=true]').count() == 1)
     pg.context.close()
     # «Азбука»: очистить строку и вернуть
     pg = newpage(b, {**base, 'aac.settings': json.dumps({'abcMode': 'prefix'})})
@@ -477,7 +474,7 @@ with sync_playwright() as p:
     # 9. Языки: все три интерфейса без ошибок, справка открывается
     for L in ['uk', 'en']:
         pg = newpage(b, {'aac.lang': L})
-        pg.click('#settingsBtn'); pg.click('#closeSettBtn'); pg.click('#helpBtn')
+        pg.click('#settingsBtn'); sclose(pg); pg.click('#helpBtn')
         check(f'{L}: help opens', pg.locator('#help details.hi').count() > 20)
         pg.context.close()
     b.close()

@@ -29,13 +29,12 @@ with sync_playwright() as p:
                 pg.context.close()
     # настройки: 4 варианта, сразу применяется и сохраняется после перезапуска
     pg=page(b,{'aac.lang':'uk','aac.tour.seen':allseen},277,560)
-    pg.click('#settingsBtn');pg.click('#sett .sg[data-g=home] .sgh')
+    pg.click('#settingsBtn');sopen(pg, 'home')
     check('settings: 4 options, s first',pg.evaluate("[...$('#setSize').options].map(o=>o.value)")==['s','m','l','xl'])
-    pg.select_option('#setSize','s');pg.wait_for_timeout(150)
+    setv(pg, 'setSize', 's');pg.wait_for_timeout(150)
     check('settings: applied at once',pg.evaluate("document.documentElement.dataset.size")=='s')
-    pg.click('#sett .sg[data-g=main] .sgh')
-    check('summary fits at 277',pg.evaluate("(()=>{const e=document.querySelector('#sett .sg[data-g=home] .sgs');return e.getBoundingClientRect().right<=innerWidth+1&&document.querySelector('#sett').scrollWidth<=document.querySelector('#sett').clientWidth+1})()"))
-    pg.click('#closeSettBtn');pg.reload();pg.wait_for_timeout(300)
+    check('page fits at 277',pg.evaluate("document.querySelector('#sett').scrollWidth<=document.querySelector('#sett').clientWidth+1"))
+    sclose(pg);pg.reload();pg.wait_for_timeout(300)
     check('size s survives restart',pg.evaluate("settings.size")=='s' and pg.evaluate(COLS)==3)
     # фото на плитке и картинка в окне вопроса
     png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='

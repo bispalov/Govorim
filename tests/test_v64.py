@@ -13,7 +13,7 @@ Object.defineProperty(window,'speechSynthesis',{value:ss,configurable:true});
 window.SpeechSynthesisUtterance=function(t){this.text=t};
 window.open=(u)=>{window.__opened.push(u);return null};
 Object.defineProperty(navigator,'share',{value:(d)=>{window.__shared.push(d);return Promise.resolve()},configurable:true});
-window.confirm=()=>true;
+addEventListener('DOMContentLoaded',()=>{try{SETT.ask=()=>Promise.resolve(true)}catch(_){}});
 """
 results = []; errors = []
 def check(n, c):
@@ -37,20 +37,19 @@ with sync_playwright() as p:
     check('off: no send button on Help', sends(pg).count() == 0)
     pg.locator('#ov .ans').last.click()
     # 2. Настройка через ⚙️
-    pg.click('#settingsBtn'); pg.click('#sett .sg[data-g=sos] .sgh')
-    check('group renamed', 'Близкие: звонок и сообщение' in pg.inner_text('#sett .sg[data-g=sos] .sgh'))
+    pg.click('#settingsBtn'); sopen(pg, 'sos')
+    check('page title', 'Звонок и сообщение' in pg.inner_text('#sett h2'))
     opts = pg.evaluate("[...document.querySelectorAll('#setMsg option')].map(o=>o.value)")
     check('options off/wa/sms/share', opts == ['off', 'wa', 'sms', 'share'])
     pg.fill('#setSosN1', 'Мама'); pg.fill('#setSosT1', '067 765 43 21')
-    pg.select_option('#setMsg', 'wa'); pg.wait_for_timeout(50)
+    setv(pg, 'setMsg', 'wa'); pg.wait_for_timeout(50)
     note = pg.inner_text('#msgNote')
     check('note explains WhatsApp + warns about local number', 'WhatsApp' in note and 'кода страны' in note and '⚠️' in note)
     pg.fill('#setSosT1', '+380677654321'); pg.wait_for_timeout(50)
     check('warning gone after country code', '⚠️' not in pg.inner_text('#msgNote'))
     pg.fill('#setSosT1', '0677654321')
-    pg.dispatch_event('#sett .sg[data-g=main] .sgh', 'click'); pg.wait_for_timeout(50)
-    check('summary shows WhatsApp', 'WhatsApp' in pg.inner_text('#sett .sg[data-g=sos] .sgs'))
-    pg.click('#closeSettBtn')
+    pg.evaluate('SETT.back()'); check('summary shows who to call', 'Мама' in pg.inner_text('#sett'))
+    sclose(pg)
     check('saved', pg.evaluate('settings.msg') == 'wa')
     # 3. Плитка → «Сказано» → кнопка WhatsApp
     pg.evaluate("settings.quick=true"); pg.locator('#main .tile').first.click(); pg.wait_for_timeout(100)
