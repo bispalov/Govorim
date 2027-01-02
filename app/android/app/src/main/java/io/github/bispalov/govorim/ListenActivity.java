@@ -101,7 +101,7 @@ public class ListenActivity extends Activity {
             asking = b.getBoolean("asking", false);
             if (text.isEmpty()) note(hint()); else show(text, false);
             set(IDLE, "");
-        } else begin();
+        } else if (!demo(getIntent())) begin();
     }
 
     @Override
@@ -114,7 +114,15 @@ public class ListenActivity extends Activity {
         if (asking || state == WAIT || state == LISTEN) return;
         q = QuickConf.load(this);
         build();
-        begin();
+        if (!demo(i)) begin();
+    }
+
+    /** Готова фраза замість мікрофона — для перевірки на емуляторі, де немає кому говорити (tests/android-e2e.js). */
+    private boolean demo(Intent i) {
+        String s = i == null ? null : i.getStringExtra("text");
+        if (s == null) return false;
+        done(s);
+        return true;
     }
 
     @Override

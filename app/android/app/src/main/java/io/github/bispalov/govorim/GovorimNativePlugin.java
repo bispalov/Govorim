@@ -327,10 +327,10 @@ public class GovorimNativePlugin extends Plugin {
         return v instanceof Number ? ((Number) v).floatValue() : def;
     }
 
-    /** Відкрити вікно «Слухати» без віджета («Спробувати» в налаштуваннях). */
+    /** Відкрити вікно «Слухати» без віджета («Спробувати» в налаштуваннях); text — готова фраза замість мікрофона (перевірка). */
     @PluginMethod
     public void quickOpen(PluginCall call) {
-        getActivity().startActivity(ListenActivity.intent(getContext()));
+        getActivity().startActivity(ListenActivity.intent(getContext()).putExtra("text", call.getString("text")));
         call.resolve();
     }
 
