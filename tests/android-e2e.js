@@ -43,8 +43,8 @@ const adb = c => execSync('adb shell ' + c).toString();
   const texts = x => [...x.matchAll(/ text="([^"]+)"/g)].map(m => m[1]).join(' | ');
   await step('widget window opens', `NATIVE.plugin.quickOpen().then(()=>1)`, v => v === 1);
   await sleep(1500); shot('listen'); chk('widget window is on top', /ListenActivity/.test(top()), top());
-  let x = ''; for (let i = 0; i < 20; i++) { await sleep(2500); x = xml(); if (/Говорити|Ще раз/.test(x)) break }   // мікрофон емулятора мовчить: дочекатися, поки перестане слухати
-  shot('idle'); chk('silence: explanation and the microphone button', /Говорити/.test(x) && /Закрити/.test(x), texts(x));
+  let x = ''; const w0 = Date.now(); for (let i = 0; i < 20; i++) { await sleep(2500); x = xml(); if (/Говорити|Ще раз/.test(x)) break }   // мікрофон емулятора мовчить: дочекатися, поки перестане слухати
+  shot('idle'); chk('silence: stops by itself within a minute', Date.now() - w0 < 60000, Math.round((Date.now() - w0) / 1000) + ' s'); chk('silence: explanation and the microphone button', /Говорити/.test(x) && /Закрити/.test(x), texts(x));
   chk('microphone button starts listening again', tap(x, /text="[^"]*Говорити"/)); await sleep(1500); shot('again');
   chk('Close', tap(xml() || x, /text="[^"]*Закрити"/) || tap(x, /text="[^"]*Закрити"/)); await sleep(1500); chk('back in the app', /MainActivity/.test(top()), top());
   await step('widget window with a phrase', `NATIVE.plugin.quickOpen({text:'Бабусю, завтра о десятій ми їдемо до лікаря'}).then(()=>1)`, v => v === 1); await sleep(4000); shot('text');

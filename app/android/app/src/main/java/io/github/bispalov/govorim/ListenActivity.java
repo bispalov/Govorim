@@ -51,6 +51,7 @@ import java.util.Set;
 public class ListenActivity extends Activity {
 
     private static final int PATIENCE = 20000;   // стільки чекаємо першого слова: людині ще треба пояснити, що говорити
+    private static final int HANG = 12000;       // служба стільки мовчить — вважаємо, що зависла: людина не має говорити в мертвий мікрофон
     private static final int AWAKE = 5 * 60000;  // стільки екран не гасне після останньої дії
     private static final int IDLE = 0, WAIT = 1, LISTEN = 2, SPEAK = 3;
 
@@ -385,6 +386,9 @@ public class ListenActivity extends Activity {
     /** Служба мовчить: віддаємо почуте або пробуємо ще раз. */
     private void onHang() {
         if (stopping || !partial.isEmpty()) { done(""); return; }
+        if (SystemClock.elapsedRealtime() - t0 < PATIENCE) { later(60); return; }   // зависла — тихо запускаємо знову
+        if (state == LISTEN) { done(""); return; }
+        tries = 3;   // мікрофон так і не ввімкнувся — пояснюємо
         onFail(seq, SpeechRecognizer.ERROR_CLIENT);
     }
 
@@ -432,8 +436,8 @@ public class ListenActivity extends Activity {
     private class Listener implements RecognitionListener {
         private final int id;
         Listener(int id) { this.id = id; }
-        @Override public void onReadyForSpeech(Bundle p) { if (id == seq) { set(LISTEN, "👂 " + q.t("Слухаю. Говоріть", "Слушаю. Говорите", "Listening. Speak")); watch(30000); } }
-        @Override public void onBeginningOfSpeech() { if (id == seq) { begun = true; watch(30000); } }
+        @Override public void onReadyForSpeech(Bundle p) { if (id == seq) { set(LISTEN, "👂 " + q.t("Слухаю. Говоріть", "Слушаю. Говорите", "Listening. Speak")); watch(HANG); } }
+        @Override public void onBeginningOfSpeech() { if (id == seq) { begun = true; watch(HANG); } }
         @Override public void onRmsChanged(float v) {}
         @Override public void onBufferReceived(byte[] b) {}
         @Override public void onEndOfSpeech() { if (id == seq) watch(8000); }
@@ -447,7 +451,7 @@ public class ListenActivity extends Activity {
             tries = 0;
             partial = s.trim();
             show(partial, true);
-            watch(stopping ? 2500 : 30000);
+            watch(stopping ? 2500 : HANG);
         }
         @Override public void onResults(Bundle b) {
             if (id != seq) return;
