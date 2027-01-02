@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_listen">Слушать</string>
+    <string name="widget_listen_desc">Одно нажатие: телефон слушает собеседника, показывает фразу крупно и произносит её</string>
+</resources>

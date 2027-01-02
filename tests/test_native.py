@@ -22,6 +22,7 @@ const P={
  keepAwake:async a=>{log.push(['keepAwake',a])},openUrl:async a=>{log.push(['openUrl',a])},print:async a=>{log.push(['print',a])},
  canInstall:async()=>({allowed:!window.__noInst}),openInstallSettings:async()=>{log.push(['openInstallSettings'])},
  downloadApk:async a=>{log.push(['downloadApk',a]);(L.progress||[]).forEach(f=>f({p:.5}));return{path:'x'}},install:async a=>{log.push(['install'])},
+ quickConf:async a=>{log.push(['quickConf',a])},quickOpen:async()=>{log.push(['quickOpen'])},widgetPin:async()=>{log.push(['widgetPin']);return{ok:false}},
  speak:async a=>{log.push(['speak',a]);if(window.__ttsHang)return new Promise(()=>{});(L.onRangeStart||[]).forEach(f=>f({start:0,end:3}))},
  stop:async()=>{log.push(['ttsStop'])},
  getSupportedVoices:async()=>({voices:[{voiceURI:'de',name:'d',lang:'de-DE'},{voiceURI:'uk-net',name:'Ukrainian',lang:'uk-UA',localService:false},{voiceURI:'uk-loc',name:'Ukrainian',lang:'uk-UA',localService:true},{voiceURI:'ru1',name:'Russian',lang:'ru-RU',localService:true},{voiceURI:'en1',name:'English',lang:'en-US',localService:true}]}),
@@ -82,6 +83,20 @@ with sync_playwright() as p:
     ck('NATIVE є, застосунок запустився', ev("!!window.NATIVE&&document.body.innerText.length>20"))
     ck('немає плашки «відкрито у вбудованому браузері»', ev("!document.querySelector('#iab')&&!/; wv\\)/.test(navigator.userAgent)"))
     ck('service worker в APK не реєструється', ev("navigator.serviceWorker.controller===null"))
+
+    # --- віджет «Слухати»: копія налаштувань ---
+    Q = "__calls.filter(x=>x[0]==='quickConf')"
+    ck('налаштування передано під час запуску, один раз', ev(Q + ".length") == 1 and ev(Q + "[0][1]") == {'lang': 'uk', 'ui': 'uk', 'voice': '', 'theme': 'dark', 'rate': .85, 'pitch': 1, 'ts': 1, 'size': 1, 'auto': True}, ev(Q))
+    ev("saveSettings()"); ck('нічого не змінилось — не надсилаємо', ev(Q + ".length") == 1)
+    ev("settings.voices={ru:'ru1'};settings.readSize=3;settings.txt='xl';settings.showAuto=false;saveSettings();setLang('ru')")
+    ck('зміни й мова — одразу', ev("(a=>a.lang==='ru'&&a.ui==='ru'&&a.voice==='ru1'&&a.size===3&&a.ts===1.3&&a.auto===false)(" + Q + ".pop()[1])"), ev(Q))
+    ev("settings.voices={ru:'android:ru'};saveSettings()"); ck('системний голос — порожній', ev(Q + ".pop()[1].voice") == '')
+    for l in ('uk', 'ru', 'en'):
+        ev(f"setLang('{l}');settOpen('hear')"); W(100)
+        ck(l + ': кнопки віджета в налаштуваннях', pg.is_visible('#widgetAdd') and not pg.is_visible('#widgetNote') and 'undefined' not in pg.inner_text('#sett'))
+        pg.click('#widgetAdd'); W(50); ck(l + ': підказка, як додати вручну', ev("__calls.some(x=>x[0]==='widgetPin')") and len(pg.inner_text('#widgetNote')) > 40); ev("settClose()")
+    ev("settOpen('hear')"); pg.click('#widgetTry'); W(50); ck('«Спробувати» відкриває вікно', ev("__n('quickOpen')") == 1)
+    ev("settClose();settings.voices={};settings.readSize=1;settings.txt='m';settings.showAuto=true;saveSettings();setLang('uk');applyText()")
 
     # --- одна фраза ---
     ev("__mk({continuous:false,maxAlternatives:3})"); W(30)
