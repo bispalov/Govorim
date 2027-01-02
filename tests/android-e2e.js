@@ -51,11 +51,15 @@ const adb = c => execSync('adb shell ' + c).toString();
   x = xml(); chk('phrase, Repeat and Again are shown', /Бабусю, завтра/.test(x) && /Повторити/.test(x) && /Ще раз/.test(x), texts(x)); chk('Repeat', tap(x, /text="[^"]*Повторити"/)); await sleep(2000);
   adb('settings put system accelerometer_rotation 0'); adb('settings put system user_rotation 1'); await sleep(3000); shot('wide'); x = xml(); chk('on its side: the phrase and the buttons stay', /Бабусю, завтра/.test(x) && /Ще раз/.test(x), texts(x));
   adb('settings put system user_rotation 0'); await sleep(2000); adb('input keyevent 4'); await sleep(1000); chk('Back closes the window', /MainActivity/.test(top()), top());
-  await step('widget: pin request', `NATIVE.plugin.widgetPin()`, v => v.ok === true); await sleep(2500); shot('pin');
-  x = xml(); if (tap(x, /text="(Add to home screen|Add automatically|Add)"/i)) { await sleep(2000); adb('input keyevent 3'); await sleep(2500); shot('home'); x = xml();
-    chk('widget is on the home screen', /Слухати/.test(x), texts(x)); chk('tap on the widget', tap(x, /content-desc="Слухати[^"]*"/) || tap(x, /text="Слухати"/)); await sleep(1500); shot('widget-tap');
-    chk('tap on the widget opens the window', /ListenActivity/.test(top()), top()); adb('input keyevent 4'); await sleep(1000) }
-  else { log(' INFO ', 'pin dialog: no Add button', texts(x).slice(0, 300)); adb('input keyevent 4') }
+  const wid = /content-desc="Слухати й показати текст"/;
+  for (const [size, look] of [['small', 'dark'], ['medium', 'blue'], ['wide', 'light']]) {
+    await step('widget: pin ' + size, `(settings.widgetLook='${look}',saveSettings(),NATIVE.plugin.widgetPin({size:'${size}'}))`, v => v.ok === true); await sleep(2500);
+    x = xml(); if (!tap(x, /text="(Add to home screen|Add automatically|Add)"/i)) { log(' INFO ', 'pin dialog: no Add button', texts(x).slice(0, 300)); adb('input keyevent 4') }
+    await sleep(2000); adb('input keyevent 3'); await sleep(2500); shot('home-' + look); x = xml(); chk('widget is on the home screen: ' + size, wid.test(x), (x.match(/content-desc="Слухати/g) || []).length);
+    if (size === 'wide') { chk('tap on the widget', tap(x, wid)); await sleep(1500); chk('tap on the widget opens the window', /ListenActivity/.test(top()), top()); adb('input keyevent 4'); await sleep(1000) }
+    else { adb('am start -n io.github.bispalov.govorim/.MainActivity'); await sleep(2500) }
+  }
+  await step('widget look: dark for all', `(settings.widgetLook='dark',saveSettings(),1)`); adb('input keyevent 3'); await sleep(2500); shot('home-all');
   adb('am start -n io.github.bispalov.govorim/.MainActivity'); await sleep(3000);
   await step('update page: check answers', `(async()=>{settOpen('upd');await NATIVE.upd.check(true);return (document.querySelector('#updMsg')||{}).textContent+'|'+!!document.querySelector('#updGo')})()`, v => v.length > 6, 30000);
   await step('Back: page → list → closed', `[NATIVE.back(),!!document.querySelector('#sett .st-gr'),NATIVE.back(),settIsOpen()]`, v => v.join() === 'true,true,true,false');

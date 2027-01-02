@@ -2,4 +2,6 @@
 <resources>
     <string name="widget_listen">Слушать</string>
     <string name="widget_listen_desc">Одно нажатие: телефон слушает собеседника, показывает фразу крупно и произносит её</string>
+    <string name="widget_listen_small">Слушать (малый)</string>
+    <string name="widget_listen_wide">Слушать (широкий)</string>
 </resources>

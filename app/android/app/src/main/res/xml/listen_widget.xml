@@ -10,7 +10,7 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_listen"
-    android:previewImage="@mipmap/ic_launcher"
+    android:previewImage="@drawable/widget_preview"
     android:previewLayout="@layout/widget_listen"
     android:description="@string/widget_listen_desc"
     android:widgetCategory="home_screen"

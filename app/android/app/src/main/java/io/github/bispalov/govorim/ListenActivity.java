@@ -160,7 +160,7 @@ public class ListenActivity extends Activity {
         box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(12), dp(12), dp(12), dp(12));
-        box.setBackground(shape(bg, hi, 3, 20));
+        box.setBackground(shape(bg, l ? 0xFF746D5E : 0xFF52647D, 2, 20));
         root.addView(box, new LinearLayout.LayoutParams(-1, -1));
 
         LinearLayout head = new LinearLayout(this);
@@ -436,7 +436,7 @@ public class ListenActivity extends Activity {
     private class Listener implements RecognitionListener {
         private final int id;
         Listener(int id) { this.id = id; }
-        @Override public void onReadyForSpeech(Bundle p) { if (id == seq) { set(LISTEN, "👂 " + q.t("Слухаю. Говоріть", "Слушаю. Говорите", "Listening. Speak")); watch(HANG); } }
+        @Override public void onReadyForSpeech(Bundle p) { if (id == seq) { set(LISTEN, q.t("Слухаю. Говоріть", "Слушаю. Говорите", "Listening. Speak")); watch(HANG); } }
         @Override public void onBeginningOfSpeech() { if (id == seq) { begun = true; watch(HANG); } }
         @Override public void onRmsChanged(float v) {}
         @Override public void onBufferReceived(byte[] b) {}

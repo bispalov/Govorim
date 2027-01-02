@@ -311,6 +311,7 @@ public class GovorimNativePlugin extends Plugin {
             .putString("ui", call.getString("ui", "uk"))
             .putString("voice", call.getString("voice", ""))
             .putString("theme", call.getString("theme", "dark"))
+            .putString("look", call.getString("look", "dark"))
             .putFloat("rate", num(call, "rate", 0.85f))
             .putFloat("pitch", num(call, "pitch", 1f))
             .putFloat("ts", num(call, "ts", 1f))
@@ -334,14 +335,14 @@ public class GovorimNativePlugin extends Plugin {
         call.resolve();
     }
 
-    /** Попросити телефон поставити віджет; ok=false — телефон так не вміє, віджет додають вручну. */
+    /** Попросити телефон поставити віджет (size: small / medium / wide); ok=false — телефон так не вміє, віджет додають вручну. */
     @PluginMethod
     public void widgetPin(PluginCall call) {
         boolean ok = false;
         try {
             AppWidgetManager m = AppWidgetManager.getInstance(getContext());
             ok = m != null && m.isRequestPinAppWidgetSupported()
-                && m.requestPinAppWidget(new ComponentName(getContext(), ListenWidget.class), null, null);
+                && m.requestPinAppWidget(new ComponentName(getContext(), ListenWidget.ofSize(call.getString("size", ""))), null, null);
         } catch (Exception ignored) {}
         JSObject r = new JSObject();
         r.put("ok", ok);

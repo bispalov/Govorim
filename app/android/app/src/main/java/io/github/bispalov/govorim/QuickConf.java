@@ -10,7 +10,7 @@ import java.util.Locale;
  * Копію надсилає index.html (quickSync) через GovorimNativePlugin.quickConf; поки застосунок не відкривали — мова телефона й типові значення.
  */
 final class QuickConf {
-    final String lang, ui, voice, theme;
+    final String lang, ui, voice, theme, look;
     final float rate, pitch, ts;
     final int size;
     final boolean auto;
@@ -21,6 +21,7 @@ final class QuickConf {
         ui = known(p.getString("ui", null), lang);
         voice = p.getString("voice", "");
         theme = p.getString("theme", "dark");
+        look = p.getString("look", "dark");   // вигляд віджета: dark / blue / light
         rate = p.getFloat("rate", 0.85f);
         pitch = p.getFloat("pitch", 1f);
         ts = p.getFloat("ts", 1f);
